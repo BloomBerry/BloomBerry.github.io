@@ -7,7 +7,7 @@ title: "[VLM] Visual-SDPO: 렌더링된 시각 피드백을 privileged context�
 # [VLM] Visual-SDPO: 렌더링된 시각 피드백을 privileged context로 쓰는 self-distillation
 
 - paper: https://arxiv.org/pdf/2606.10334
-- arXiv preprint (인용수: <TODO>회, '26-12-02 기준)
+- arXiv preprint (인용수: 1회, '26-12-02 기준)
 - 저자: Haoyu Dong (Microsoft)
 - downstream task: Code-to-Visual Artifact 생성 (chart-to-code, UI-to-code, slide generation)
   - LLM이 코드를 써서 렌더러(matplotlib, Playwright, python-pptx)로 chart/web page/slide를 만드는 테스크. 렌더 결과를 못 보고 코드를 "committing" 하는 구조라 실행은 되지만 시각적으로 깨지는 결함(요소 겹침, 텍스트 잘림, 정렬 깨짐, 낮은 대비, overflow)이 자주 생김
@@ -34,7 +34,9 @@ title: "[VLM] Visual-SDPO: 렌더링된 시각 피드백을 privileged context�
   - token-level distillation이 "시각적 이해"를 student에 이식 $\to$ **추론 시점에는 렌더러가 필요 없음**
   - scalar reward와 달리 이 피드백은 *localizable*: 어느 요소가 겹치고 어느 텍스트가 잘리고 어느 색 조합이 안 읽히는지를 짚음
 
-figure1 첨부 (Visual-SDPO 전체 개요: student rollout → render → defect detector/rubric extractor → teacher re-score → credit-weighted KL + GRPO)
+Visual-SDPO 전체 개요: student rollout → render → defect detector/rubric extractor → teacher re-score → credit-weighted KL + GRPO
+
+![](../images/2026-12-02/image-20261203000743932.png)
 
 # 2. Contribution
 
@@ -75,6 +77,7 @@ figure1 첨부 (Visual-SDPO 전체 개요: student rollout → render → defect
 - Chart (ChartMimic): execution validity + text/layout/chart-type/color (4 low-level 축) + reference 대비 visual similarity
 
 **Region-to-code mapping.** 각 결함 region을 만든 statement를 식별. token이 아니라 **statement granularity** (한 시각 요소는 보통 여러 token이 묶인 하나의 coherent act로 생성됨). 두 방식:
+
 - *Runtime introspection*: 렌더러를 instrument. matplotlib은 artist constructor를 hook해 `sys._getframe()`로 source line, `get_window_extent()`로 region 포착. web은 `data-src-*` 속성 + `getBoundingClientRect()`. slide는 python-pptx shape constructor를 hook
 - *VLM-based mapping*: 같은 Qwen3-VL teacher가 결함 region이 annotate된 이미지 + 코드를 보고 책임 statement를 지목. renderer-agnostic이라 instrument 안 한 toolchain에 fallback
 
@@ -91,9 +94,9 @@ $$\mathcal{L}_{\mathrm{VSDPO}}(\theta)=\frac{1}{\sum_t w_t}\sum_t w_t\cdot\mathr
 - token-level distillation + sequence-level GRPO를 **jointly** 최적화 (상보적)
   - distillation: dense, localizable supervision
   - GRPO: execution-grounded outcome reward로 toolchain 넘어 training anchor
-$$\mathcal{L}(\theta)=\mathcal{L}_{\mathrm{VSDPO}}(\theta)+\beta\cdot\mathcal{L}_{\mathrm{GRPO}}(\theta)$$
+  $$\mathcal{L}(\theta)=\mathcal{L}_{\mathrm{VSDPO}}(\theta)+\beta\cdot\mathcal{L}_{\mathrm{GRPO}}(\theta)$$
 - GRPO term은 multiplicative composite reward:
-$$r(y)=r_{\mathrm{exec}}(y)\cdot r_{\mathrm{vis}}(y)$$
+  $$r(y)=r_{\mathrm{exec}}(y)\cdot r_{\mathrm{vis}}(y)$$
   - $r_{\mathrm{exec}}\in\{0,1\}$: 실행되고 artifact 생성되면 1
   - $r_{\mathrm{vis}}\in[0,1]$: rubric extractor의 graded visual-quality score
   - multiplicative 형태라 실행 실패엔 reward 0, 실행되고 acceptable artifact일 때만 양의 reward
@@ -117,15 +120,9 @@ $$r(y)=r_{\mathrm{exec}}(y)\cdot r_{\mathrm{vis}}(y)$$
 
 ## 4.2 Chart Domain (ChartMimic)
 
-table1 첨부 (ChartMimic Direct Mimic ablation: zero-shot / +SFT / +OPSD / +GRPO / +Visual-SDPO)
+ChartMimic Direct Mimic ablation: zero-shot / +SFT / +OPSD / +GRPO / +Visual-SDPO
 
-| Method | Exec | Low | High | Overall | Δ |
-|---|---|---|---|---|---|
-| Qwen3-VL-8B (zero-shot) | 81.7 | 62.9 | 72.9 | 67.9 | — |
-| + SFT (Chart2Code-160K) | 90.3 | 69.9 | 77.2 | 73.6 | +5.7 |
-| + OPSD (ref-code priv.) | 92.3 | 73.9 | 80.1 | 77.0 | +9.1 |
-| + GRPO (visual-sim reward) | 92.9 | 72.6 | 79.7 | 76.2 | +8.3 |
-| **+ Visual-SDPO (full)** | 92.7 | **74.8** | **82.3** | **78.6** | **+10.7** |
+![](../images/2026-12-02/image-20261203002901859.png)
 
 - 비단조(non-monotone) 패턴: chart에서는 reference code의 dense token-level supervision(OPSD, +9.1)이 scalar trajectory-level visual reward(GRPO, +8.3)보다 더 informative
   - matplotlib 코드는 axis API/색·마커 철자/legend 위치 등 token-level 구조 명확화의 이득이 큼 (Low-level F1 69.9 $\to$ 73.9)
@@ -133,29 +130,18 @@ table1 첨부 (ChartMimic Direct Mimic ablation: zero-shot / +SFT / +OPSD / +GRP
 
 ## 4.3 Web/UI Domain (Design2Code)
 
-table2 첨부 (Design2Code public eval set: CLIP/Block/Text/Position/Color/Overall)
+Design2Code public eval set: CLIP/Block/Text/Position/Color/Overall
 
-| Method | CLIP | Block | Text | Position | Color | Overall | Δ |
-|---|---|---|---|---|---|---|---|
-| Qwen3-VL-8B (zero-shot) | 85.4 | 50.2 | 78.1 | 71.9 | 74.7 | 72.1 | — |
-| + SFT | 87.1 | 59.6 | 82.3 | 77.2 | 78.8 | 77.0 | +4.9 |
-| + OPSD | 87.4 | 62.3 | 82.9 | 78.4 | 81.8 | 78.6 | +6.5 |
-| + GRPO | 88.3 | 64.5 | 83.3 | 78.7 | 85.1 | 80.0 | +7.9 |
-| **+ Visual-SDPO (full)** | **89.2** | **69.7** | **84.9** | **82.4** | **86.8** | **82.6** | **+10.5** |
+![](../images/2026-12-02/image-20261203003208031.png)
 
 - ChartMimic과 다른 per-axis 프로파일. SFT는 Block-Match(50.2 $\to$ 59.6)를 가장 많이 올림 (더 faithful한 container hierarchy)
 - Visual-SDPO(+10.5)는 **공간 축**(Position 78.7 $\to$ 82.4, Block 64.5 $\to$ 69.7)에서 가장 큼 $\to$ HTML DOM 위의 region-to-code mapping이 가장 informative (겹친 요소를 특정 `<div>`의 CSS width/position으로 역추적)
 
 ## 4.4 Slide Domain (AeSlides)
 
-table3 첨부 (AeSlides-7k-eval: Avg over aspect-ratio/whitespace/collision/imbalance. OPSD는 reference code 없어 생략)
+AeSlides-7k-eval: Avg over aspect-ratio/whitespace/collision/imbalance. OPSD는 reference code 없어 생략
 
-| Method | Avg | Δ |
-|---|---|---|
-| Qwen3-VL-8B (zero-shot) | 49.5 | — |
-| + SFT (AeSlides-7k-train) | 52.8 | +3.3 |
-| + GRPO (4-axis reward) | 58.2 | +8.7 |
-| **+ Visual-SDPO (full)** | **60.7** | **+11.2** |
+![](../images/2026-12-02/image-20261203003358818.png)
 
 - instruction-only corpus라 OPSD 불가. 가장 큰 single-stage gain은 verifiable-reward GRPO stage(+5.4 over SFT) — reward가 평가 metric과 일치하기 때문
 - Visual-SDPO는 GRPO 위에 +2.5 (base 대비 +11.2) $\to$ token-level code credit assignment가 metric-aligned GRPO 위에서도 추가 가치. per-statement 책임이 aspect-ratio 위반을 책임 shape/layout statement로 연결
