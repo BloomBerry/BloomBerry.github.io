@@ -152,7 +152,9 @@ Branch selection Avg@4 — privileged selection이 1.7B에서만 신뢰성 있�
 
 ## 6.3 Purified OPSD는 late decline을 완화
 
-figure6 첨부 (Purified OPSD vs Standard OPSD — Qwen3 수학·OLMo exact-FKL·Qwen3-4B 코딩에서 Standard의 late decline을 Purified가 완화)
+Purified OPSD vs Standard OPSD — Qwen3 수학·OLMo exact-FKL·Qwen3-4B 코딩에서 Standard의 late decline을 Purified가 완화
+
+![](../images/2026-12-04/image-20261204222938688.png)
 
 - Standard OPSD는 Step 100에서 Base 대비 **1.92~3.57pp 하락**, Purified OPSD는 **0.74~1.86pp 상승**
 - OLMo exact-FKL 비교(target 구성만 변경, FKL 고정): Purified target 58.52% > raw target 52.35% > Base 55.76% → **target 구성이 retention을 좌우**
@@ -164,13 +166,17 @@ figure6 첨부 (Purified OPSD vs Standard OPSD — Qwen3 수학·OLMo exact-FKL�
 - mixed-outcome OT 문제에서 GPT-5.6-Sol이 오류 prefix에 repair instruction을 작성 → teacher가 privileged solution으로 correction 생성 → verifier-correct, self-contained한 것만 유지
 - Correction25/50/100: Standard OPSD update의 25/50/100%를 correction token SFT로 대체 (Qwen3-4B·8B, correction dataset 125·102 문제)
 
-figure7 첨부 (Verified correction 학습 — error-prefix recovery(a)와 original-question restart(b) 모두에서 generation 정확도를 일관되게 개선하지 못함)
+Verified correction 학습 — error-prefix recovery(a)와 original-question restart(b) 모두에서 generation 정확도를 일관되게 개선하지 못함
+
+![](../images/2026-12-04/image-20261204223813107.png)
 
 - held-out correction NLL은 correction dose에 따라 **단조 감소**(student가 correction을 예측하는 법은 배움)
 - 그러나 error prefix에서 생성 시작하면 세 variant 모두 Standard OPSD보다 **낮은 Avg@8**
 - Correction100은 5-benchmark Avg@12를 **4B에서 7.25pp, 8B에서 2.42pp** 하락시킴 (Base 대비)
 
-figure8 첨부 (weight mixing / parameterization / token-selection 진단 — hindsight oracle은 +11.30pp지만 held-out critic은 chance 수준 AUROC 0.452)
+weight mixing / parameterization / token-selection 진단 — hindsight oracle은 +11.30pp지만 held-out critic은 chance 수준 AUROC 0.452
+
+![](../images/2026-12-04/image-20261204223954845.png)
 
 - Figure 8d: Qwen3-4B에서 hindsight oracle(student vs target의 선호 token을 정답 보고 고름)은 135 branch에서 **+11.30pp** 추정 → 유용한 local alternative는 존재. 그러나 held-out critic은 pooled AUROC **0.452**로 chance 수준 → 사전에 고를 수 없음
 
