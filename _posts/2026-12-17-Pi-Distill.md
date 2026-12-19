@@ -7,7 +7,7 @@ title: "[LLM] Privileged Information Distillation: CoT 없이 action만으로 fr
 # [LLM] Privileged Information Distillation for Language Models
 
 - paper: https://arxiv.org/pdf/2602.04942
-- ICML 2026 (인용수: 138회, '26-12-17 기준)
+- ICML 2026 (인용수: 138 회, '26-12-17 기준)
 - 저자: Emiliano Penaloza, Dheeraj Vattikonda, Nicolas Gontier, Alexandre Lacoste, Laurent Charlin, Massimo Caccia (ServiceNow, Mila Quebec, Université de Montréal, McGill, HEC Montréal)
 - downstream task: Multi-turn agentic tool-calling (τ-Bench, Travel Planner, GEM) 환경에서 frontier agent distillation
 - 주요 용어
@@ -42,7 +42,9 @@ title: "[LLM] Privileged Information Distillation: CoT 없이 action만으로 fr
 
 $$J_{\text{GRPO}}(\theta)=\mathbb{E}\left[\frac{1}{\sum_g K_g}\sum_{g,k}\min\left(\rho_{g,k}A_{s,g},\,\text{clip}(\rho_{g,k},1-\epsilon,1+\epsilon)A_{s,g}\right)\right]$$
 
-figure1 첨부 ($\pi$-Distill 프레임워크 개요: teacher trajectory 수집 → PI로 변환 → shared-param teacher/student joint 학습)
+$\pi$-Distill 프레임워크 개요: teacher trajectory 수집 → PI로 변환 → shared-param teacher/student joint 학습
+
+![](../images/2026-12-16/image-20261219101956354.png)
 
 # 4. π-Distill (Privileged Information Distillation)
 
@@ -56,6 +58,8 @@ $$J_{\text{Teacher}}(\theta)=\mathbb{E}_{\mathbf{o}\sim\pi_\theta^T}\left[R(\mat
 
 - **Student objective** (식 3): teacher(PI 접근)가 sampling, 하지만 student(PI 없음)를 업데이트. importance ratio $\pi^S/\text{sg}(\pi^T)$로 off-policy 보정. teacher의 high-reward 행동을 PI 없이 재현하도록 학습.
 
+  ![](../images/2026-12-16/image-20261219113321980.png)
+
 - **최종 objective** (식 4):
 
 $$J_{\pi\text{-Distill}}(\theta)=\alpha J_{\text{Teacher}}(\theta)+(1-\alpha)J_{\text{Student}}(\theta),\quad \alpha\in[0,1]$$
@@ -64,7 +68,9 @@ $$J_{\pi\text{-Distill}}(\theta)=\alpha J_{\text{Teacher}}(\theta)+(1-\alpha)J_{
 
 - **Variational EM 관점**: E-step이 teacher $\pi^T$를 개선하고 M-step이 student $\pi^S$로 distill하는 approximate Variational EM으로 해석 가능. 기존 연구(Zhou et al., 2025)와 달리 **ground-truth 정답을 가정하지 않고** teacher/student가 param을 공유.
 
-algorithm1 첨부 ($\pi$-Distill 전체 학습 절차)
+$\pi$-Distill 전체 학습 절차
+
+![](../images/2026-12-16/image-20261219114131339.png)
 
 # 5. OPSD (On-Policy Self-Distillation)
 
@@ -74,7 +80,9 @@ $$J_{\text{OPSD}}(\theta)=\mathbb{E}_{\mathbf{o}\sim\pi_\theta^S}\left[R(\mathbf
 
 - ground truth 없이 PI transfer를 다루고, 여러 PI type에 대해 언제 실패하는지 특성화. (동시기 연구들이 ground-truth answer, reflective self-feedback, continual learning 설정에서 유사 objective를 제안)
 
-algorithm2 첨부 (OPSD 전체 학습 절차)
+OPSD 전체 학습 절차
+
+![](../images/2026-12-16/image-20261219154310591.png)
 
 # 6. Experimental Setting
 
@@ -88,7 +96,9 @@ algorithm2 첨부 (OPSD 전체 학습 절차)
   3. **Self-generated hints**: 학습된 모델이 성공 trajectory를 요약한 hint (가장 압축적)
 - 수집: τ-Bench retail 15,885 traces, Travel Planner 1,986 traces. 태스크당 step 최소 trajectory 선택 → Travel Planner 45/45, τ-Bench 300/500 태스크에 PI 확보.
 
-figure3 첨부 (frontier trace를 3종 PI로 변환하는 방식)
+frontier trace를 3종 PI로 변환하는 방식
+
+![](../images/2026-12-16/image-20261219161800905.png)
 
 ## 6.2 Models & Baselines
 
@@ -97,7 +107,9 @@ figure3 첨부 (frontier trace를 3종 PI로 변환하는 방식)
 
 # 7. Main Results
 
-table1 첨부 (Travel Planner / τ-Bench Retail / τ-Bench Airline OOD 전체 결과, shaded row가 제안 기법)
+Travel Planner / τ-Bench Retail / τ-Bench Airline OOD 전체 결과, shaded row가 제안 기법
+
+![](../images/2026-12-16/image-20261219161954111.png)
 
 - **$\pi$-Distill이 full CoT baseline을 능가.** DeepSeek V3.1 Chat-671B base가 upper bound (45.0 / 51.3 / 40.0).
   - **Qwen3-8B**: $\pi$-Distill($\alpha=1$)이 Travel Planner **44.1%** vs SFT w/ CoT + RL 32.3% ($\to$ +11.8pp). τ-Bench Retail은 $\alpha=0$에서 **31.1%** vs 29.1% ($\to$ +2.0pp), Airline(OOD)은 $\alpha=0$에서 **12.0%** vs 8.0% ($\to$ +4.0pp).
@@ -107,7 +119,9 @@ table1 첨부 (Travel Planner / τ-Bench Retail / τ-Bench Airline OOD 전체 �
 - **best $\alpha$는 설정마다 다름** (section 8에서 분석).
 - **OPSD**: τ-Bench에서 base RL과 SFT w/o CoT + RL을 크게 상회, Travel Planner에선 유사. model capacity와 함께 scaling (Qwen3-4B 2위, Qwen3-8B 1위).
 
-figure2 첨부 (Qwen3-8B의 Travel Planner / τ-Bench retail bar chart: $\pi$-Distill·OPSD가 모든 baseline 상회)
+Qwen3-8B의 Travel Planner / τ-Bench retail bar chart: $\pi$-Distill·OPSD가 모든 baseline 상회
+
+![](../images/2026-12-16/image-20261219163830369.png)
 
 # 8. Out-of-Domain & 무엇이 PI 학습을 결정하는가
 
@@ -128,15 +142,23 @@ figure2 첨부 (Qwen3-8B의 Travel Planner / τ-Bench retail bar chart: $\pi$-Di
   - **$\alpha=0.5$ (joint)**: 16개 중 7개에서 best, worst는 단 1회 → **가장 robust**, 독립 학습의 failure mode 완화
 - **OPSD** (figure 8): $\pi$-Distill과 달리 높은 KL이 반드시 나쁘지 않음. **PI의 정보량(information content)이 가장 강한 성공 예측 변수** — Tool Calls & Arguments(가장 풍부)가 전반적으로 best.
 
-figure5 첨부 ($\pi$-Distill: PI type × $\alpha$별 held-out 성능과 utility $\Delta$)
-figure6 첨부 (PI type × 알고리즘별 peak 향상 $\Delta_{\max}$)
-figure8 첨부 (OPSD: 정보량이 KL보다 중요함을 보이는 분석)
+$\pi$-Distill: PI type × $\alpha$별 held-out 성능과 utility $\Delta$
+
+![](../images/2026-12-16/image-20261219164548004.png)PI type × 알고리즘별 peak 향상 $\Delta_{\max}$
+
+![](../images/2026-12-16/image-20261219165039050.png)
+
+OPSD: 정보량이 KL보다 중요함을 보이는 분석
+
+![](../images/2026-12-16/image-20261219165211331.png)
 
 ## 8.3 $\beta$ ablation
 
 - student-teacher regularization 강도 $\beta\in\{0,0.1,0.25,0.5\}$ sweep. $\pi$-Distill은 teacher 학습 시($\alpha>0$) **$\beta>0$가 안정화와 peak 성능에 필수** (21개 중 17개 설정에서 best). OPSD는 $\beta$ 민감도가 낮음 (정보량·KL이 더 중요).
 
-figure9 첨부 (KL penalty $\beta$별 학습 곡선)
+KL penalty $\beta$별 학습 곡선
+
+![](../images/2026-12-16/image-20261219165531294.png)
 
 # 9. Conclusion & Limitations
 
